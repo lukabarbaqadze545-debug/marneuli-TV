@@ -3,11 +3,12 @@
 import { useCopy } from './ui';
 
 import L from 'leaflet';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, CalendarDays, ChevronRight, Layers3, LocateFixed, MapPin, Minus, Plus } from 'lucide-react';
 import Link from 'next/link';
-import { categories, places, stories, towns, type Category, type Story } from '@/lib/data';
-import { DemoNotice, Empty, Image, PageTitle, useText } from './ui';
+import { categories, locale, places, stories, towns, type Category, type Lang, type Localized, type Story } from '@/lib/data';
+import { copy } from '@/lib/copy';
+import { DemoNotice, Empty, Image, PageTitle, useLanguage, useText } from './ui';
 
 export const mapColors: Record<Category,string> = {
   Infrastructure:'#245cca', Agriculture:'#308775', Culture:'#8257a8', Community:'#15728c', Events:'#d28335',
@@ -24,14 +25,16 @@ const areaLabels: [string,L.LatLngTuple][] = [
   ['Bolnisi',[41.514,44.483]],['Marneuli',[41.355,44.873]],['Gardabani',[41.655,45.037]],['Rustavi',[41.566,45.015]],
 ];
 
-export function GeoMap({ items, selected, onSelect, projects = true, studio = false }:
-  { items: Story[]; selected: string; onSelect: (id:string)=>void; projects?: boolean; studio?:boolean }) {
-  const tx = useCopy();
+export function GeoMap({ items, selected, onSelect, projects = true, studio = false, language }:
+  { items: Story[]; selected: string; onSelect: (id:string)=>void; projects?: boolean; studio?:boolean; language?:Lang }) {
+  const siteLanguage = useLanguage();
+  const activeLanguage = language ?? siteLanguage;
+  const tx = useCallback((value:string) => copy(value, activeLanguage), [activeLanguage]);
   const host = useRef<HTMLDivElement>(null);
   const instance = useRef<L.Map | null>(null);
   const dataLayer = useRef<L.LayerGroup | null>(null);
   const [mapReady, setMapReady] = useState(false);
-  const t = useText();
+  const t = useCallback((value:Localized) => locale(value, activeLanguage), [activeLanguage]);
 
   useEffect(() => {
     if (!host.current) return;
