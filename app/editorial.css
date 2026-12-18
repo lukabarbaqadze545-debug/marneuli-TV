@@ -380,3 +380,36 @@ html:lang(ka) h1,html:lang(ka) h2,html:lang(ka) h3 { letter-spacing:-.035em; }
   .header-actions .icon-btn { width:29px; }
   .media-heading h1 { font-size:clamp(34px,12vw,44px); }
 }
+
+/* Keep the localized navigation inside the viewport without hiding page overflow. */
+.mobile-live-link { display:none!important; }
+.header-inner > .brand { flex-shrink:0; }
+.header-actions { min-width:0; flex-shrink:0; }
+@media(max-width:1190px) {
+  .site-header .nav { display:none; position:absolute; height:auto; top:100%; left:0; right:0; background:var(--ivory); border-bottom:1px solid var(--line); padding:10px 18px; box-shadow:0 8px 15px #21364b14; }
+  .site-header .nav.open { display:grid; gap:3px; max-height:calc(100dvh - 104px); overflow-y:auto; overscroll-behavior:contain; }
+  .site-header .nav a { min-height:44px; padding:8px 10px; border-radius:4px; line-height:1.35; white-space:normal; overflow-wrap:anywhere; }
+  .site-header .nav a[aria-current] { background:#f1eae0; }
+  .site-header .nav a[aria-current]::after { display:none; }
+  .site-header .nav.open .mobile-desk-link { display:flex!important; }
+  .site-header .mobile-menu { display:inline-grid; }
+}
+@media(max-width:650px) {
+  .site-header .header-inner { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; min-height:56px; height:auto; }
+  .site-header .header-inner > .brand { min-width:0; font-size:clamp(20px,6vw,26px); }
+  .site-header .header-actions { gap:3px; }
+  .site-header .header-actions .icon-btn { width:40px; height:44px; min-height:44px; }
+  .site-header .header-actions .language { border-left:0; padding-left:0; gap:2px; }
+  .site-header .header-actions .language svg:first-child { display:none; }
+  .site-header .header-actions .language select { width:92px; min-width:0; max-width:100%; min-height:44px; font-size:12px; text-overflow:ellipsis; }
+  .site-header .nav.open .mobile-live-link { display:flex!important; gap:8px; }
+  .utility-inner { gap:8px; min-width:0; }
+  .utility-inner > span { min-width:0; line-height:1.2; }
+  html:lang(ka) .news-heading h1, html:lang(ka) .hero-content h2, html:lang(ka) .page-title h1, html:lang(ka) .studio-title h1, html:lang(ka) .market-banner-copy h2 { line-height:1.15; letter-spacing:-.025em; overflow-wrap:break-word; }
+}
+@media(max-width:365px) {
+  .site-header .header-inner { gap:4px; }
+  .site-header .header-inner > .brand { font-size:20px; }
+  .site-header .header-actions .icon-btn { width:36px; }
+  .site-header .header-actions .language select { width:80px; font-size:11px; }
+}
