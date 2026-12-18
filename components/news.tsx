@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { categories, locale, places, stories, type Category, type Story } from '@/lib/data';
 import { Empty, Image, PageTitle, useLanguage, useText } from './ui';
-import { dateLabel } from '@/lib/dates';
+import { dateLabel, demoEditionDate } from '@/lib/dates';
 import { publicStories } from '@/lib/storage';
 import { loadMedia, subtitleFile, subtitleLanguages } from '@/lib/media';
 import { languageLabels, type Lang } from '@/lib/data';
@@ -37,7 +37,7 @@ export function News() {
     <div className="news-heading">
       <div><div className="eyebrow"><span className="short-rule"/>{t(['THE REGIONAL EDITION','რეგიონული გამოცემა','REGİONAL BURAXILIŞ','РЕГИОНАЛЬНЫЙ ВЫПУСК'])}</div>
         <h1>{t(['The region, in focus.','რეგიონი ყურადღების ცენტრში.','Region diqqət mərkəzində.','Регион в фокусе.'])}</h1></div>
-      <div className="edition-date"><CalendarDays size={18}/><span>{dateLabel(language, new Date('2026-06-18T00:00Z'), 'edition')}</span></div>
+      <div className="edition-date"><CalendarDays size={18}/><strong>{tx('Demo edition')}</strong><time dateTime={demoEditionDate}>{dateLabel(language, new Date(demoEditionDate), 'edition')}</time></div>
     </div>
     <div className="news-lead">
       <Link className="hero-story" href={`/article/${feature.id}`}>
@@ -102,6 +102,7 @@ const archiveVideos = stories.filter(story => story.video);
 export function Watch({ live }: { live?: boolean }) {
   const tx = useCopy();
   const [current, setCurrent] = useState(archiveVideos[0]);
+  const [failedVideo, setFailedVideo] = useState<string>();
   const t = useText();
   const language = useLanguage();
   useEffect(() => {
@@ -120,9 +121,9 @@ export function Watch({ live }: { live?: boolean }) {
   }, [current.id,live]);
   return <div className="wrap standard-page">
     <PageTitle eyebrow={<><Radio size={16}/> {tx("REGION NEWS TELEVISION")}</>} title={live ? t(['Watch Region News','უყურეთ Region News-ს','Region News-a baxın','Смотрите Region News']) : t(['Video archive','ვიდეოარქივი','Video arxivi','Видеоархив'])} description={t(['Play sample programmes from the Region 360 demonstration reel.','ნახეთ Region 360-ის დემო-გადაცემები.','Region 360 demo proqramlarına baxın.','Смотрите демонстрационные программы Region 360.'])} actions={<Link className="button secondary" href={live ? '/archive' : '/live'}><Video size={17}/>{live ? t(['Video archive','ვიდეოარქივი','Video arxivi','Видеоархив']) : t(['Live TV','პირდაპირი ეთერი','Canlı TV','Прямой эфир'])}</Link>}/>
-    <div className="watch-grid"><div><div className="video-shell"><span className="video-label">{tx(live ? 'SIMULATED LIVE · DEMO' : 'ARCHIVE · DEMO')}</span><video key={current.id} controls loop={live} playsInline preload="metadata" poster={`/media/${current.image}.webp`} src={`/media/${current.id}.mp4`}>
+    <div className="watch-grid"><div><div className="video-shell"><span className="video-label">{tx(live ? 'SIMULATED LIVE · DEMO' : 'ARCHIVE · DEMO')}</span><video key={current.id} onError={() => setFailedVideo(current.id)} aria-label={t(current.title)} controls loop={live} playsInline preload="metadata" poster={`/media/${current.image}.webp`} src={`/media/${current.id}.mp4`}>
       {tracks.map(track => <track key={track.language} kind="subtitles" srcLang={track.language} label={languageLabels[track.language]} src={track.url} default={track.language === language}/>)}
-    </video></div><h2 className="media-title">{t(current.title)}</h2><p>{t(current.summary)}</p>{tracks.length > 0 && <p className="article-kicker">{tx("Reviewed subtitles")}</p>}</div>
+    </video></div>{failedVideo === current.id && <p className="page-status" role="status">{tx("This video is unavailable. Try another programme.")}</p>}<h2 className="media-title">{t(current.title)}</h2><p>{t(current.summary)}</p>{tracks.length > 0 && <p className="article-kicker">{tx("Reviewed subtitles")}</p>}</div>
     <aside className="panel watch-list"><h2>{t(['Programmes','გადაცემები','Proqramlar','Программы'])}</h2>{archiveVideos.map(s => <button className={s.id === current.id ? 'active' : ''} key={s.id} onClick={()=>setCurrent(s)}><Image name={s.image} alt=""/><span>{t(s.title)}</span><Play size={16}/></button>)}</aside></div>
   </div>;
 }

@@ -1,5 +1,8 @@
 import type { Lang } from './data';
 
+export const demoEditionDate = '2026-06-18';
+const supportedDateLocales = new Set(Intl.DateTimeFormat.supportedLocalesOf(['en', 'ka', 'az', 'ru']));
+
 const monthNames: Record<Lang, string[]> = {
   en: ['January','February','March','April','May','June','July','August','September','October','November','December'],
   ka: ['იანვარი','თებერვალი','მარტი','აპრილი','მაისი','ივნისი','ივლისი','აგვისტო','სექტემბერი','ოქტომბერი','ნოემბერი','დეკემბერი'],
@@ -21,11 +24,25 @@ const shortWeek: Record<Lang, string[]> = {
 };
 const upperFirst = (value: string, language: Lang) => language === 'ka' ? value : value.slice(0,1).toLocaleUpperCase(language) + value.slice(1);
 
-export const monthLabel = (language: Lang, month: number, year: number) => `${upperFirst(monthNames[language][month], language)} ${year}`;
+export const monthLabel = (language: Lang, month: number, year: number) => {
+  const date = new Date(Date.UTC(year, month, 1));
+  if (supportedDateLocales.has(language)) {
+    const formatter = new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    return upperFirst(formatter.format(date), language);
+  }
+  return `${upperFirst(monthNames[language][month], language)} ${year}`;
+};
 export const shortMonthLabel = (language: Lang, month: number) => monthNames[language][month].slice(0,3);
 export const shortWeekLabel = (language: Lang, day: number) => shortWeek[language][day];
 
 export function dateLabel(language: Lang, date: Date, format: 'edition' | 'long' | 'day' | 'chart') {
+  if (supportedDateLocales.has(language)) {
+    const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: format === 'chart' ? 'short' : 'long', timeZone: 'UTC' };
+    if (format === 'edition' || format === 'long') options.year = 'numeric';
+    if (format === 'edition') options.weekday = 'long';
+    const formatted = new Intl.DateTimeFormat(language, options).format(date);
+    return format === 'edition' ? upperFirst(formatted, language) : formatted;
+  }
   const month = date.getUTCMonth();
   const day = date.getUTCDate();
   const year = date.getUTCFullYear();

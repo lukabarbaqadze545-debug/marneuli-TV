@@ -6,6 +6,7 @@ import { ArrowUpRight, BarChart3, CalendarClock, Clapperboard, Globe2, Map, Maxi
 import { useEffect, useRef, useState } from 'react';
 import { languageLabels, languages, locale, stories, type Lang } from '@/lib/data';
 import { copy } from '@/lib/copy';
+import { dateLabel, demoEditionDate } from '@/lib/dates';
 import { StudioChart } from './charts';
 import { StudioMap } from './map-loader';
 import { Image, useLanguage } from './ui';
@@ -68,7 +69,7 @@ export function Studio() {
           {(scene==='economy'||scene==='demographics')&&<div className="broadcast-data chart-data"><span className="broadcast-small">{gfx("ILLUSTRATIVE DATASET ·")} {gfx(scene==='economy'?'SAMPLE INDEX':'SAMPLE PERCENTAGES')}</span><h2>{headline}</h2><StudioChart mode={scene} language={lang}/></div>}
           <div className="on-air-top"><span className="tv-wordmark"><b>REGION</b> NEWS</span><span className="on-air"><span/> {gfx("DEMO BROADCAST")}</span></div>
           {scene==='bulletin'&&<div className="image-place"><span/> {gfx("KVEMO KARTLI, GEORGIA")}</div>}
-          {lower&&<div className={`lower-third ${scene==='map'?'map-third':''}`}><div className="lower-label">{locale(['REGIONAL BULLETIN','რეგიონული გამოშვება','REGİONAL BURAXILIŞ','РЕГИОНАЛЬНЫЙ ВЫПУСК'],lang)}</div><div className="lower-headline">{scene==='map' && markerStory ? locale(markerStory.title,lang) : headline}</div><div className="lower-strip"><span>REGION 360</span><span>{gfx(scene==='map'&&markerStory?markerStory.place:'KVEMO KARTLI')} <i/> 18.06.2026</span></div></div>}
+          {lower&&<div className={`lower-third ${scene==='map'?'map-third':''}`}><div className="lower-label">{locale(['REGIONAL BULLETIN','რეგიონული გამოშვება','REGİONAL BURAXILIŞ','РЕГИОНАЛЬНЫЙ ВЫПУСК'],lang)}</div><div className="lower-headline">{scene==='map' && markerStory ? locale(markerStory.title,lang) : headline}</div><div className="lower-strip"><span>REGION 360</span><span>{gfx(scene==='map'&&markerStory?markerStory.place:'KVEMO KARTLI')} <i/> <time dateTime={demoEditionDate}>{dateLabel(lang, new Date(demoEditionDate), "long")}</time></span></div></div>}
           {(full||theater)&&<button className="stage-exit" aria-label={tx("Exit fullscreen")} onClick={toggleFullscreen}><Minimize size={20}/></button>}
         </div></div>
         <div className="monitor-footer"><span><Radio size={15}/> {tx(scenes.find(s=>s.id===scene)!.title)}</span><span>{tx("DEMO OUTPUT")} <button className="icon-btn" aria-label={tx("Fullscreen monitor")} onClick={toggleFullscreen}><Maximize size={17}/></button></span></div>

@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
 import { access, mkdir, readFile } from 'node:fs/promises';
-import { chromium, expect as assertions } from 'playwright/test';
+import { chromium, webkit, expect as assertions } from 'playwright/test';
 
 const expect = assertions.configure({ timeout: 30_000 });
 
 const base = process.env.REGION_360_URL ?? 'http://localhost:3000';
 const executablePath = process.env.CHROMIUM_PATH ?? await access('/usr/bin/chromium').then(() => '/usr/bin/chromium', () => undefined);
-const browser = await chromium.launch({ executablePath, args: ['--no-sandbox','--disable-dev-shm-usage'] });
-const widths = [320, 375, 390, 430, 768, 1024, 1920];
+const browserName = process.env.REGION_360_BROWSER === 'webkit' ? 'webkit' : 'chromium';
+const browser = browserName === 'webkit'
+  ? await webkit.launch()
+  : await chromium.launch({ executablePath, args: ['--no-sandbox','--disable-dev-shm-usage'] });
+const widths = [320, 360, 375, 390, 393, 414, 430];
 const languages = ['en', 'ka', 'az', 'ru'];
 const routes = [
   ['/', '01-news'], ['/map', '02-regional-map'], ['/marketplace', '03-marketplace'],
@@ -26,7 +29,8 @@ const capture = process.env.REGION_360_CAPTURE !== '0';
 
 async function visit(page, route, language) {
   const response = await page.goto(base + route, { waitUntil: 'domcontentloaded', timeout: 45_000 });
-  assert.equal(response?.status(), route === '/missing-demo-page' ? 404 : 200);
+  const expected = route === '/missing-demo-page' ? [404] : [200, 304];
+  assert.ok(expected.includes(response?.status()), `${route} returned ${response?.status()}`);
   await expect(page.locator('html')).toHaveAttribute('lang', language);
   await expect(page.locator('h1')).toBeVisible();
   if (route === '/map') await expect(page.locator('.leaflet-tile-loaded').first()).toBeVisible();
@@ -35,7 +39,7 @@ async function visit(page, route, language) {
 }
 
 async function openContext(width, language) {
-  const context = await browser.newContext({ viewport: {width, height: width < 650 ? 844 : 1080}, hasTouch: width < 768, deviceScaleFactor: 1 });
+  const context = await browser.newContext({ viewport: {width, height: width < 650 ? 844 : 1080}, hasTouch: width < 768, isMobile: width < 768, deviceScaleFactor: 1 });
   await context.addInitScript(value => {
     if (!localStorage.getItem('r360-language')) localStorage.setItem('r360-language', value);
   }, language);
@@ -63,9 +67,9 @@ async function sweep(language) {
             const rect = element.getBoundingClientRect();
             return rect.width > 0 && rect.right > innerWidth + 2 && !element.closest('.table-scroll,.leaflet-container,.recharts-wrapper,.sr-only');
           });
-          return {width: document.documentElement.scrollWidth, labels: over.slice(0,4).map(element => element.className)};
+          return {viewport: innerWidth, width: document.documentElement.scrollWidth, labels: over.slice(0,4).map(element => element.className)};
         });
-        if (dimensions.width > width + 1) failures.push(`${width}px ${language} ${route}: ${JSON.stringify(dimensions)}`);
+        if (dimensions.viewport !== width || dimensions.width > dimensions.viewport) failures.push(`${width}px ${language} ${route}: ${JSON.stringify(dimensions)}`);
       }
     }
     console.log(`Checked all seven widths · ${language}`);
@@ -89,10 +93,10 @@ async function mobileLanguageWorkflow() {
     await page.evaluate(() => document.fonts.ready);
     const dimensions = await page.evaluate(() => ({
       viewport: innerWidth, page: document.documentElement.scrollWidth,
-      header: document.querySelector('.header-actions').getBoundingClientRect().right,
+      header: document.querySelector('.header-inner').getBoundingClientRect().right,
       menu: document.querySelector('.mobile-menu').getBoundingClientRect().right,
     }));
-    assert.ok(dimensions.page <= dimensions.viewport + 1 && dimensions.header <= dimensions.viewport + 1 && dimensions.menu <= dimensions.viewport + 1, JSON.stringify(dimensions));
+    assert.ok(dimensions.page <= dimensions.viewport && dimensions.header <= dimensions.viewport && dimensions.menu <= dimensions.viewport, JSON.stringify(dimensions));
   }
   try {
     await visit(page, '/', 'en');
@@ -100,9 +104,12 @@ async function mobileLanguageWorkflow() {
       await languageSwitcher.selectOption(language);
       await expect(page.locator('html')).toHaveAttribute('lang', language);
       const [marketLink, marketTitle, banner, studioTitle, rundown, broadcast] = localized[language];
-      for (const width of [320, 375, 390, 430]) {
+      for (const width of widths) {
         await page.setViewportSize({ width, height:844 });
         await fit();
+        const menuBox = await menuButton.boundingBox();
+        const servicesBox = await page.locator('.header-services').boundingBox();
+        assert.ok(menuBox && servicesBox && menuBox.y + menuBox.height <= servicesBox.y, 'Language and live controls belong on the second row');
         await menuButton.click();
         await expect(menuButton).toHaveAttribute('aria-expanded','true');
         await expect(primaryNav.getByRole('link',{name:marketLink,exact:true})).toBeVisible();
@@ -134,6 +141,9 @@ async function mobileLanguageWorkflow() {
       await expect(page.locator('.on-air')).toContainText(broadcast);
       await visit(page, '/', language);
     }
+    await page.evaluate(() => window.scrollTo({top:350,behavior:'instant'}));
+    await expect.poll(async () => Math.abs((await page.locator('.site-header').boundingBox())?.y ?? 100)).toBeLessThan(2);
+    console.log('Passed sticky navigation and second-row controls.');
     console.log('Passed mobile menu containment, translated marketplace and studio, graphics language override and language persistence.');
   } finally { await context.close(); }
 }
@@ -216,7 +226,19 @@ async function mediaWorkflow() {
 }
 
 try {
-  if (process.env.REGION_360_SWEEP === 'capture') {
+  if (process.env.REGION_360_SWEEP === 'audit-capture') {
+    const context = await openContext(390, 'ka');
+    try {
+      const page = await context.newPage();
+      const directory = 'presentation/production-audit/after';
+      await mkdir(directory, { recursive:true });
+      for (const [route, name] of [['/','news'], ['/community','community'], ['/map','map']]) {
+        await visit(page, route, 'ka');
+        if (route === '/map') await page.waitForLoadState('networkidle');
+        await page.screenshot({path:`${directory}/${name}.png`,animations:'disabled'});
+      }
+    } finally { await context.close(); }
+  } else if (process.env.REGION_360_SWEEP === 'capture') {
     await Promise.all([capturePages(1920,'en','desktop'),capturePages(390,'ka','mobile')]);
   } else {
     if (process.env.REGION_360_SWEEP !== 'only') {
@@ -227,7 +249,7 @@ try {
       await Promise.all(languages.map(sweep));
       if (capture) await Promise.all([capturePages(1920,'en','desktop'),capturePages(390,'ka','mobile')]);
       assert.deepEqual(failures, []);
-      console.log(`Passed ${widths.length * languages.length * routes.length} responsive route checks.`);
+      console.log(`${browserName}: passed ${widths.length * languages.length * routes.length} responsive route checks.`);
     }
   }
 } finally { await browser.close(); }

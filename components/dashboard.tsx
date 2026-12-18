@@ -69,9 +69,10 @@ export function Dashboard({ initialTab = 'Overview' }: { initialTab?: Tab }) {
   const review = articles.filter(a=>a.stage==='In review');
   const pending = submissions.filter(s=>s.status==='Pending');
   const visible = articles.filter(a=>(tab!=='Publishing'||a.stage==='Scheduled'||a.stage==='Published') && (!filter||a.stage===filter) && [a.town,a.category,tx(a.town),tx(a.category),...Object.values(a.titles)].join(' ').toLowerCase().includes(query.toLowerCase().trim()));
+  const compact = new Intl.NumberFormat(language, { notation: 'compact', maximumFractionDigits: 1 });
   const counts = [
-    {label:'News visits',value:'13.2k',info:'Sample audience',color:'blue',icon:Users},
-    {label:'Video starts',value:'6.8k',info:'Sample audience',color:'teal',icon:Video},
+    {label:'News visits',value:compact.format(13200),info:'Sample audience',color:'blue',icon:Users},
+    {label:'Video starts',value:compact.format(6800),info:'Sample audience',color:'teal',icon:Video},
     {label:'Editorial review',value:String(review.length+pending.length).padStart(2,'0'),info:`${review.length} ${tx('article')} · ${pending.length} ${tx('submissions')}`,color:'amber',icon:ClipboardCheck},
     {label:'Open campaigns',value:String(campaigns.filter(a=>a.status!=='Complete').length).padStart(2,'0'),info:'Sample advertiser activity',color:'purple',icon:Megaphone},
   ];

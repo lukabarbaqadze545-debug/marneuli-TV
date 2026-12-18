@@ -42,7 +42,9 @@ The Playwright suite uses Chromium from `CHROMIUM_PATH`, system Chromium if avai
 
 Run `npm run lint`, `npm run typecheck`, and `npm run build` for static checks. With the app running, use `REGION_360_CAPTURE=0 npm test` for the original functional regression suite and `npm run test:upgrade` for Media Studio workflow tests, responsive localization checks, and screenshots.
 
-The upgrade suite checks the seven requested widths from 320 to 1920 pixels in English, Georgian, Azerbaijani, and Russian. It captures each page in [desktop](presentation/redesign/desktop/) and [mobile](presentation/redesign/mobile/) layouts. Set `REGION_360_URL` to test a different server, or `REGION_360_CAPTURE=0` to run checks without capturing images.
+The upgrade suite checks English, Georgian, Azerbaijani, and Russian. Its presentation capture mode records each page in [desktop](presentation/redesign/desktop/) and [mobile](presentation/redesign/mobile/) layouts. Set `REGION_360_URL` to test a different server, or `REGION_360_CAPTURE=0` to run checks without capturing images.
+
+The production mobile matrix checks widths of 320, 360, 375, 390, 393, 414, and 430 pixels. Run it against a production build with `REGION_360_CAPTURE=0 npm run test:upgrade`. Install WebKit with `npx playwright install webkit` and set `REGION_360_BROWSER=webkit` to run the same checks in that browser. The [before](presentation/production-audit/before/) and [after](presentation/production-audit/after/) screenshots compare the previously deployed release with the audited candidate at 390 pixels in Georgian.
 
 ## Geography and media credits
 

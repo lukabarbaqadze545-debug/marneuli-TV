@@ -34,6 +34,7 @@ export function GeoMap({ items, selected, onSelect, projects = true, studio = fa
   const instance = useRef<L.Map | null>(null);
   const dataLayer = useRef<L.LayerGroup | null>(null);
   const [mapReady, setMapReady] = useState(false);
+  const [boundaryError, setBoundaryError] = useState(false);
   const t = useCallback((value:Localized) => locale(value, activeLanguage), [activeLanguage]);
 
   useEffect(() => {
@@ -48,7 +49,13 @@ export function GeoMap({ items, selected, onSelect, projects = true, studio = fa
     }).addTo(map);
     const outline = L.geoJSON(undefined,{interactive:false,style:{color:'#437b85',weight:1.3,opacity:.8,fillColor:'#197d8a',fillOpacity:.08,dashArray:'5 3'} }).addTo(map);
     const abort = new AbortController();
-    fetch('/municipalities.geojson',{signal:abort.signal}).then(r=>r.json()).then(geo=>outline.addData(geo)).catch(()=>{});
+    fetch('/municipalities.geojson', { signal: abort.signal })
+      .then(response => {
+        if (!response.ok) throw new Error('Map boundaries request failed');
+        return response.json();
+      })
+      .then(geo => outline.addData(geo))
+      .catch(() => { if (!abort.signal.aborted) setBoundaryError(true); });
     dataLayer.current = L.layerGroup().addTo(map);
     instance.current = map;
     const resize = new ResizeObserver(() => map.invalidateSize());
@@ -80,6 +87,7 @@ export function GeoMap({ items, selected, onSelect, projects = true, studio = fa
     <div ref={host} className="geo-canvas" aria-label={tx("Interactive map of Kvemo Kartli")}/>
     <div className="map-floating"><span className="teal-dot"/> {tx("KVEMO KARTLI")} <span className="map-country"> {tx("/ GEORGIA")}</span></div>
     <div className="map-controls"><button title={tx("Zoom in")} aria-label={tx("Zoom in")} onClick={()=>instance.current?.zoomIn()}><Plus size={19}/></button><button title={tx("Zoom out")} aria-label={tx("Zoom out")} onClick={()=>instance.current?.zoomOut()}><Minus size={19}/></button><button title={tx("Reset map view")} aria-label={tx("Reset map view")} onClick={()=>instance.current?.fitBounds(region,{padding:[22,22],maxZoom:9.75})}><LocateFixed size={18}/></button></div>
+    {boundaryError && <p className="page-status map-status" role="status">{tx("Municipality boundaries are temporarily unavailable.")}</p>}
     <div className="map-attribution"><a href="https://www.openstreetmap.org/copyright">{tx("© OpenStreetMap")}</a>{tx(", SRTM ·")} <a href="https://opentopomap.org/about">{tx("© OpenTopoMap (CC BY-SA)")}</a> · <a href="https://www.geoboundaries.org/">{tx("geoBoundaries")}</a></div>
   </div>;
 }
@@ -104,8 +112,8 @@ export function RegionalMap() {
   const filtered = locations.filter(s=>(!village || s.place===village) && (!category || s.category===category));
   const current = filtered.find(s=>s.id===active) ?? filtered[0];
   return <div className="wrap standard-page map-page"><PageTitle eyebrow={<><MapPin size={16}/> {tx("GEOGRAPHY & COVERAGE")}</>} title={tx("Regional news map")} description={tx("Explore stories, infrastructure projects and events across Kvemo Kartli.")} actions={<span className="outlined-status"><span className="teal-dot"/> {filtered.length} {tx("mapped locations")}</span>}/>
-    <div className="filterbar map-filter"><label>{tx("Municipality")}<select aria-label={tx("Municipality")} value={town} onChange={e=>{setTown(e.target.value);setVillage('');}}><option value="">{tx("All municipalities")}</option>{towns.map(s=><option key={s} value={s}>{t(places[s])}</option>)}</select></label>
-      <label>{tx("Village or locality")}<select aria-label={tx("Village or locality")} value={village} onChange={e=>setVillage(e.target.value)}><option value="">{tx("All localities")}</option>{locations.map(s=><option key={s.id} value={s.place}>{tx(s.place)}</option>)}</select></label>
+    <div className="filterbar map-filter"><label>{tx("Municipality")}<select aria-label={tx("Municipality")} value={town} onChange={e=>{setTown(e.target.value);setVillage('');}}><option value="">{tx("All")}</option>{towns.map(s=><option key={s} value={s}>{t(places[s])}</option>)}</select></label>
+      <label>{tx("Village or locality")}<select aria-label={tx("Village or locality")} value={village} onChange={e=>setVillage(e.target.value)}><option value="">{tx("All")}</option>{locations.map(s=><option key={s.id} value={s.place}>{tx(s.place)}</option>)}</select></label>
       <label>{tx("Coverage")}<select aria-label={tx("Coverage")} value={category} onChange={e=>setCategory(e.target.value)}><option value="">{tx("All categories")}</option>{Object.keys(categories).map(c=><option key={c} value={c}>{tx(c)}</option>)}</select></label>
       <button className={projects ? 'button layer-toggle active' : 'button secondary layer-toggle'} aria-pressed={projects} onClick={()=>setProjects(!projects)}><Layers3 size={17}/> {tx("Project routes")}</button>
     </div>

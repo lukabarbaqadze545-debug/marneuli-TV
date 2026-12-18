@@ -243,8 +243,8 @@ textarea { resize:vertical; }
 .calendar-grid { padding:13px 14px 9px; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
 .weekday { text-align:center; font-size:11px; font-weight:800; color:#5c7082; padding:8px 0; }
 .calendar-grid button { position:relative; min-height:52px; background:#f5f8fa; border:1px solid transparent; border-radius:5px; font-weight:800; color:#2c485f; }
-.calendar-grid button:hover,.calendar-grid button.today,.calendar-grid button.has-event { background:#e7f3f2; color:#08696e; }
-.calendar-grid button.today { border-color:#a1cecb; }
+.calendar-grid button:hover,.calendar-grid button.demo-day,.calendar-grid button.has-event { background:#e7f3f2; color:#08696e; }
+.calendar-grid button.demo-day { border-color:#a1cecb; }
 .calendar-grid button.selected { background:#0b757a; color:white; }
 .calendar-grid button i { display:block; position:absolute; left:calc(50% - 2px); bottom:7px; width:5px; height:5px; border-radius:50%; background:currentColor; }
 .calendar-foot { display:flex; justify-content:space-between; gap:6px; padding:10px 15px 15px; color:#607789; font-size:11px; font-weight:750; }

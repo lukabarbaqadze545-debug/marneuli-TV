@@ -419,6 +419,14 @@ Source language|წყაროს ენა|Mənbə dili|Язык источн�
 Enter a search term.|ჩაწერეთ საძიებო სიტყვა.|Axtarış sözü daxil edin.|Введите поисковый запрос.
 Page not found|გვერდი ვერ მოიძებნა|Səhifə tapılmadı|Страница не найдена
 The requested page is unavailable.|მოთხოვნილი გვერდი მიუწვდომელია.|Sorğu edilən səhifə əlçatan deyil.|Запрошенная страница недоступна.
+All|ყველა|Hamısı|Все
+Demo edition|საცდელი გამოშვება|Nümunə buraxılış|Демонстрационный выпуск
+Demo calendar|საცდელი კალენდარი|Nümunə təqvim|Демонстрационный календарь
+Scheduled demo activity|დაგეგმილი საცდელი ღონისძიებები|Planlaşdırılmış nümunə tədbirləri|Запланированные демонстрационные события
+This video is unavailable. Try another programme.|ეს ვიდეო მიუწვდომელია. სცადეთ სხვა გადაცემა.|Bu video əlçatan deyil. Başqa veriliş seçin.|Видео недоступно. Выберите другую программу.
+Municipality boundaries are temporarily unavailable.|მუნიციპალიტეტების საზღვრები დროებით მიუწვდომელია.|Bələdiyyə sərhədləri müvəqqəti olaraq əlçatan deyil.|Границы муниципалитетов временно недоступны.
+Something went wrong.|შეცდომა მოხდა.|Xəta baş verdi.|Произошла ошибка.
+Try again|ხელახლა სცადეთ|Yenidən cəhd edin|Попробовать снова
 `;
 
 const dictionary = new Map<string, Localized>(catalog.trim().split('\n').map(line => {
