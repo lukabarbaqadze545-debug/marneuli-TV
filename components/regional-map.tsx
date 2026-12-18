@@ -1,0 +1,115 @@
+'use client';
+
+import L from 'leaflet';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, CalendarDays, ChevronRight, Layers3, LocateFixed, MapPin, Minus, Plus } from 'lucide-react';
+import Link from 'next/link';
+import { categories, places, stories, towns, type Category, type Story } from '@/lib/data';
+import { DemoNotice, Empty, Image, PageTitle, useText } from './ui';
+
+export const mapColors: Record<Category,string> = {
+  Infrastructure:'#245cca', Agriculture:'#308775', Culture:'#8257a8', Community:'#15728c', Events:'#d28335',
+};
+
+const center: L.LatLngTuple = [41.57,44.48];
+const region: L.LatLngBoundsExpression = [[41.18,43.72],[41.91,45.26]];
+const projectPaths: Record<string,L.LatLngTuple[]> = {
+  'imiri-bridge': [[41.414,44.843],[41.420,44.849],[41.426,44.854],[41.432,44.859],[41.439,44.864]],
+  'gardabani-irrigation': [[41.448,45.080],[41.459,45.091],[41.469,45.105],[41.474,45.107]],
+};
+const areaLabels: [string,L.LatLngTuple][] = [
+  ['Tsalka',[41.708,43.997]],['Tetritsqaro',[41.659,44.505]],['Dmanisi',[41.402,44.085]],
+  ['Bolnisi',[41.514,44.483]],['Marneuli',[41.355,44.873]],['Gardabani',[41.655,45.037]],['Rustavi',[41.566,45.015]],
+];
+
+export function GeoMap({ items, selected, onSelect, projects = true, studio = false }:
+  { items: Story[]; selected: string; onSelect: (id:string)=>void; projects?: boolean; studio?:boolean }) {
+  const host = useRef<HTMLDivElement>(null);
+  const instance = useRef<L.Map | null>(null);
+  const dataLayer = useRef<L.LayerGroup | null>(null);
+  const [mapReady, setMapReady] = useState(false);
+  const t = useText();
+
+  useEffect(() => {
+    if (!host.current) return;
+    const map = L.map(host.current, {
+      zoomControl:false, attributionControl:false, minZoom:8, maxZoom:13, zoomSnap:.25,
+      maxBounds:[[40.55,42.9],[42.7,46.25]], maxBoundsViscosity:.85, scrollWheelZoom:false,
+    }).setView(center,9);
+    map.fitBounds(region,{padding:[22,22],maxZoom:9.75});
+    L.tileLayer('/tiles/{z}/{x}/{y}.png',{
+      minNativeZoom:10,maxNativeZoom:10,noWrap:true,bounds:[[40.71,42.89],[42.43,46.06]],
+    }).addTo(map);
+    const labels = L.layerGroup().addTo(map);
+    for (const [label, coord] of areaLabels) {
+      const icon = L.divIcon({className:'map-area-text',html:label.toUpperCase(),iconSize:[125,16],iconAnchor:[62,8]});
+      L.marker(coord,{icon,interactive:false,keyboard:false,zIndexOffset:-1000}).addTo(labels);
+    }
+    const outline = L.geoJSON(undefined,{interactive:false,style:{color:'#437b85',weight:1.3,opacity:.8,fillColor:'#197d8a',fillOpacity:.08,dashArray:'5 3'} }).addTo(map);
+    const abort = new AbortController();
+    fetch('/municipalities.geojson',{signal:abort.signal}).then(r=>r.json()).then(geo=>outline.addData(geo)).catch(()=>{});
+    dataLayer.current = L.layerGroup().addTo(map);
+    instance.current = map;
+    const resize = new ResizeObserver(() => map.invalidateSize());
+    resize.observe(host.current);
+    setMapReady(true);
+    return () => { abort.abort(); resize.disconnect(); map.remove(); instance.current = null; };
+  }, []);
+
+  useEffect(() => {
+    const layer = dataLayer.current;
+    if (!layer || !mapReady) return;
+    layer.clearLayers();
+    for (const item of items) {
+      const color = mapColors[item.category];
+      if (projects && projectPaths[item.id]) {
+        L.polyline(projectPaths[item.id], {color,weight:5,opacity:.75,dashArray:'8 6'}).on('click',()=>onSelect(item.id)).addTo(layer);
+      }
+      const icon = L.divIcon({className:'custom-pin',html:`<div class="pin-core ${selected === item.id ? 'active' : ''}" style="--pin:${color}"><span></span></div>`,iconSize:[36,36],iconAnchor:[18,18]});
+      L.marker(item.coords,{icon,alt:t(item.title),title:t(item.title),zIndexOffset:selected === item.id ? 1000 : 0})
+        .on('click',()=>onSelect(item.id)).addTo(layer);
+    }
+  }, [items,selected,onSelect,projects,mapReady,t]);
+
+  return <div className={`geo-frame ${studio ? 'studio-geo' : ''}`}>
+    <div ref={host} className="geo-canvas" aria-label="Interactive map of Kvemo Kartli"/>
+    <div className="map-floating"><span className="teal-dot"/> KVEMO KARTLI <span className="map-country"> / GEORGIA</span></div>
+    <div className="map-controls"><button title="Zoom in" aria-label="Zoom in" onClick={()=>instance.current?.zoomIn()}><Plus size={19}/></button><button title="Zoom out" aria-label="Zoom out" onClick={()=>instance.current?.zoomOut()}><Minus size={19}/></button><button title="Reset map view" aria-label="Reset map view" onClick={()=>instance.current?.fitBounds(region,{padding:[22,22],maxZoom:9.75})}><LocateFixed size={18}/></button></div>
+    <div className="map-attribution"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>, SRTM · <a href="https://opentopomap.org/about">© OpenTopoMap (CC BY-SA)</a> · <a href="https://www.geoboundaries.org/">geoBoundaries</a></div>
+  </div>;
+}
+
+export function ProjectTimeline({ story }: { story: Story }) {
+  if (story.category === 'Infrastructure') return <div className="project-timeline"><h3>Sample project timeline</h3>{[['May 2026','Planning & survey'],['June 2026','Illustrative works phase'],['September 2026','Example review milestone']].map(([date,title],i)=><div key={date}><i className={i === 1 ? 'current' : ''}/><span><strong>{title}</strong><small>{date}</small></span></div>)}</div>;
+  if (story.category === 'Events') return <div className="event-timeline"><CalendarDays size={18}/><span><strong>20 June 2026 · {story.time}</strong><small>Illustrative event schedule</small></span></div>;
+  return null;
+}
+
+export function RegionalMap() {
+  const [town,setTown] = useState('');
+  const [village,setVillage] = useState('');
+  const [category,setCategory] = useState('');
+  const [active,setActive] = useState('imiri-bridge');
+  const [projects,setProjects] = useState(true);
+  const t = useText();
+  useEffect(() => { const id = new URLSearchParams(location.search).get('story'); if(stories.some(s=>s.id===id)) setActive(id!); },[]);
+  const locations = stories.filter(s=>!town || s.town===town);
+  const filtered = locations.filter(s=>(!village || s.place===village) && (!category || s.category===category));
+  const current = filtered.find(s=>s.id===active) ?? filtered[0];
+  return <div className="wrap standard-page map-page"><PageTitle eyebrow={<><MapPin size={16}/> GEOGRAPHY & COVERAGE</>} title="Regional news map" description="Explore stories, infrastructure projects and events across Kvemo Kartli." actions={<span className="outlined-status"><span className="teal-dot"/> {filtered.length} mapped locations</span>}/>
+    <div className="filterbar map-filter"><label>Municipality<select aria-label="Municipality" value={town} onChange={e=>{setTown(e.target.value);setVillage('');}}><option value="">All municipalities</option>{towns.map(s=><option key={s} value={s}>{t(places[s])}</option>)}</select></label>
+      <label>Village or locality<select aria-label="Village or locality" value={village} onChange={e=>setVillage(e.target.value)}><option value="">All localities</option>{locations.map(s=><option key={s.id}>{s.place}</option>)}</select></label>
+      <label>Coverage<select aria-label="Coverage" value={category} onChange={e=>setCategory(e.target.value)}><option value="">All categories</option>{Object.keys(categories).map(c=><option key={c}>{c}</option>)}</select></label>
+      <button className={projects ? 'button layer-toggle active' : 'button secondary layer-toggle'} aria-pressed={projects} onClick={()=>setProjects(!projects)}><Layers3 size={17}/> Project routes</button>
+    </div>
+    <div className="map-layout">
+      <div className="map-panel"><GeoMap items={filtered} selected={current?.id ?? ''} onSelect={setActive} projects={projects}/><div className="map-legend">{Object.entries(mapColors).map(([label,color])=><button key={label} aria-pressed={category===label} onClick={()=>setCategory(category===label?'':label)}><i style={{background:color}}/>{label}</button>)}</div></div>
+      <aside className="panel map-detail">
+        <div className="panel-title"><div><div className="eyebrow">MAP DESK</div><h2>Location details</h2></div><MapPin size={22}/></div>
+        {current ? <><Image name={current.image} className="map-detail-image"/><div className="map-detail-body"><div className="article-kicker" style={{color:mapColors[current.category]}}>{t(categories[current.category])} <span/> {current.place}</div><h3>{t(current.title)}</h3><p>{t(current.summary)}</p><ProjectTimeline story={current}/><Link className="text-link" href={`/article/${current.id}`}>Open full story <ArrowRight size={17}/></Link></div></> : <Empty>No coverage matches these filters.</Empty>}
+      </aside>
+    </div>
+    <div className="map-list panel"><div className="panel-title"><h2>On the map</h2><span className="muted">{filtered.length} results</span></div>{filtered.map(s=><button key={s.id} className="map-result" onClick={()=>setActive(s.id)} aria-pressed={current?.id===s.id}><MapPin size={17} color={mapColors[s.category]}/><strong>{t(s.title)}</strong><span>{s.place}</span><ChevronRight size={17}/></button>)}</div>
+    <DemoNotice>Real geography with historical municipality outlines. Story markers, routes and timelines illustrate sample coverage.</DemoNotice>
+  </div>;
+}
