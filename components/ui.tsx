@@ -1,71 +1,108 @@
 'use client';
 
-import { ArrowRight, ChevronDown, CircleHelp, Globe2, Menu, Radio, Search, X } from 'lucide-react';
+import { ArrowRight, CalendarDays, ChevronDown, CircleHelp, Globe2, Map, Menu, Newspaper, Radio, Search, Store, X } from 'lucide-react';
 import Link from 'next/link';
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { languageLabels, languages, locale, nav, type Lang, type Localized } from '@/lib/data';
 
-const LanguageContext = createContext<Lang>('en');
-export const useLanguage = () => useContext(LanguageContext);
+import { copy } from '@/lib/copy';
+
+const languageEvent = 'r360-language-change';
+const storedLanguage = (): Lang => {
+  const value = window.localStorage.getItem('r360-language') as Lang;
+  return languages.includes(value) ? value : 'en';
+};
+const serverLanguage = (): Lang => 'en';
+function listenLanguage(callback: () => void) {
+  window.addEventListener(languageEvent, callback);
+  window.addEventListener('storage', callback);
+  return () => {
+    window.removeEventListener(languageEvent, callback);
+    window.removeEventListener('storage', callback);
+  };
+}
+
+export const useLanguage = () => useSyncExternalStore(listenLanguage, storedLanguage, serverLanguage);
+export function DocumentLanguage() {
+  const language = useLanguage();
+  useEffect(() => { document.documentElement.lang = language; }, [language]);
+  return null;
+}
+
 export const useText = () => {
   const language = useLanguage();
-  return (s: Localized) => locale(s, language);
+  return useCallback((s: Localized) => locale(s, language), [language]);
+};
+export const useCopy = () => {
+  const language = useLanguage();
+  return useCallback((value: string) => copy(value, language), [language]);
 };
 
+export function LanguageSwitcher() {
+  const language = useLanguage();
+  const tx = useCopy();
+  return <label className="language"><Globe2 size={17}/><select data-testid="language-switcher" aria-label={tx('Language')} value={language} onChange={e => {
+    localStorage.setItem('r360-language', e.target.value);
+    window.dispatchEvent(new Event(languageEvent));
+  }}>{languages.map(l => <option key={l} value={l} lang={l}>{languageLabels[l]}</option>)}</select><ChevronDown size={12}/></label>;
+}
+
 export function Brand({ light = false }: { light?: boolean }) {
-  return <Link href="/" className={`brand ${light ? 'light' : ''}`} aria-label="Region 360 home">
+  const tx = useCopy();
+  return <Link href="/" className={`brand ${light ? 'light' : ''}`} aria-label={tx('Region 360 home')}>
     <span className="brand-icon"><span></span><span></span><span></span></span>
     <span>REGION<span className="brand-number">360</span></span>
   </Link>;
 }
 
 export function Shell({ path, children }: { path: string; children: ReactNode }) {
-  const [language, setLanguage] = useState<Lang>('en');
   const [mobile, setMobile] = useState(false);
   const [search, setSearch] = useState(false);
-  useEffect(() => {
-    const stored = localStorage.getItem('r360-language') as Lang;
-    if (languages.includes(stored)) {
-      setLanguage(stored);
-      document.documentElement.lang = stored;
-    }
-  }, []);
-  const t = (s: Localized) => locale(s, language);
-  return <LanguageContext.Provider value={language}>
+  const [searchError, setSearchError] = useState(false);
+  const t = useText();
+  const tx = useCopy();
+  return <>
     <div className="utility"><div className="wrap utility-inner">
-      <span><span className="utility-dot"></span>{t(['REGION NEWS · KVEMO KARTLI, GEORGIA','REGION NEWS · ქვემო ქართლი, საქართველო','REGION NEWS · Kvemo Kartli, Gürcüstan','REGION NEWS · Квемо-Картли, Грузия'])}</span>
-      <span className="utility-right"><Link className="utility-desk" href="/dashboard">{t(['Editorial desk','რედაქცია','Redaksiya','Редакция'])}</Link><CircleHelp size={13}/>{t(['Unofficial concept · Demo data','არაოფიციალური კონცეფცია · დემო','Qeyri-rəsmi konsepsiya · Demo','Неофициальный концепт · Демо'])}</span>
+      <span><span className="utility-dot"></span><span className="utility-full">{t(['REGION NEWS · KVEMO KARTLI, GEORGIA','REGION NEWS · ქვემო ქართლი, საქართველო','REGION NEWS · Kvemo Kartli, Gürcüstan','REGION NEWS · Квемо-Картли, Грузия'])}</span><span className="utility-mobile">REGION NEWS</span></span>
+      <span className="utility-right"><Link className="utility-desk" href="/dashboard">{t(['Editorial desk','რედაქცია','Redaksiya','Редакция'])}</Link><CircleHelp size={13}/><span className="utility-full">{t(['Unofficial concept · Demo data','არაოფიციალური კონცეფცია · დემო','Qeyri-rəsmi konsepsiya · Demo','Неофициальный концепт · Демо'])}</span><span className="utility-mobile">{t(['Demo data','საცდელი მონაცემები','Demo məlumatları','Демоданные'])}</span></span>
     </div></div>
     <header className="site-header"><div className="wrap header-inner">
       <Brand/>
-      <nav aria-label="Primary" className={mobile ? 'nav open' : 'nav'}>{nav.map(item => <Link key={item.path} href={item.path} aria-current={path === item.path ? 'page' : undefined} onClick={() => setMobile(false)}>{t(item.label)}</Link>)}</nav>
+      <nav aria-label={tx("Primary")} className={mobile ? 'nav open' : 'nav'}>{nav.map(item => <Link key={item.path} href={item.path} aria-current={path === item.path ? 'page' : undefined} onClick={() => setMobile(false)}>{t(item.label)}</Link>)}<Link href="/media-studio">{tx("Media Studio")}</Link><Link className="mobile-desk-link" href="/dashboard">{tx("Editorial dashboard")}</Link></nav>
       <div className="header-actions">
-        <button className="icon-btn search-launch" aria-label={t(['Search','ძებნა','Axtarış','Поиск'])} onClick={() => setSearch(true)}><Search size={20}/></button>
-        <label className="language"><Globe2 size={17}/><select aria-label="Language" value={language} onChange={e => {
-          const value = e.target.value as Lang;
-          setLanguage(value);
-          localStorage.setItem('r360-language',value);
-          document.documentElement.lang = value;
-        }}>{languages.map(l => <option key={l} value={l}>{languageLabels[l]}</option>)}</select><ChevronDown size={12}/></label>
+        <button className="icon-btn search-launch" aria-label={t(['Search','ძებნა','Axtarış','Поиск'])} onClick={() => { setSearchError(false); setSearch(true); }}><Search size={20}/></button>
+        <LanguageSwitcher/>
         <Link className="button live-button" href="/live"><Radio size={17}/><span>{t(['Live TV','პირდაპირი ეთერი','Canlı TV','Прямой эфир'])}</span></Link>
-        <button className="icon-btn mobile-menu" aria-label="Toggle navigation" onClick={() => setMobile(!mobile)}>{mobile ? <X/> : <Menu/>}</button>
+        <button className="icon-btn mobile-menu" aria-label={tx("Toggle navigation")} aria-expanded={mobile} onClick={() => setMobile(!mobile)}>{mobile ? <X/> : <Menu/>}</button>
       </div>
     </div></header>
     <main>{children}</main>
-    <footer><div className="wrap footer-inner"><div><Brand/><p>Unofficial digital product concept for Region News (formerly Marneuli TV).</p></div><div className="footer-links"><Link href="/archive">Video archive <ArrowRight size={14}/></Link><Link href="/dashboard">Editorial dashboard <ArrowRight size={14}/></Link></div></div></footer>
+    <nav className="mobile-dock" aria-label={tx('Mobile navigation')}>
+      {nav.slice(0,4).map((item,index) => {
+        const Icon = [Newspaper, Map, Store, CalendarDays][index];
+        return <Link key={item.path} href={item.path} aria-current={path === item.path ? 'page' : undefined}><Icon size={19}/><span>{t(item.mobileLabel)}</span></Link>;
+      })}
+      <Link href="/live" aria-current={path === '/live' ? 'page' : undefined}><Radio size={19}/><span>{t(['Live','ეთერი','Canlı','Эфир'])}</span></Link>
+    </nav>
+    <footer><div className="wrap footer-inner"><div><Brand/><p>{tx('Unofficial digital product concept for Region News (formerly Marneuli TV).')}</p></div><div className="footer-links"><Link href="/archive">{tx('Video archive')} <ArrowRight size={14}/></Link><Link href="/media-studio">{tx('Media Studio')} <ArrowRight size={14}/></Link><Link href="/dashboard">{tx('Editorial dashboard')} <ArrowRight size={14}/></Link></div></div></footer>
     {search && <Modal title={t(['Search regional coverage','ძიება რეგიონულ ამბებში','Regional xəbərlərdə axtarış','Поиск по новостям региона'])} close={() => setSearch(false)}>
-      <form className="search-modal" action="/search"><label htmlFor="site-query">{t(['Search by topic, story or place','ძებნა თემით ან ადგილით','Mövzu və ya yer üzrə axtar','Поиск по теме или месту'])}</label>
-        <input id="site-query" name="q" autoFocus required placeholder="e.g. Marneuli"/><button className="button"><Search size={17}/>{t(['Search','ძებნა','Axtar','Найти'])}</button>
+      <form className="search-modal" action="/search" onSubmit={event => {
+        if (!String(new FormData(event.currentTarget).get('q') ?? '').trim()) {
+          event.preventDefault(); setSearchError(true);
+        }
+      }}><label htmlFor="site-query">{t(['Search by topic, story or place','ძებნა თემით ან ადგილით','Mövzu və ya yer üzrə axtar','Поиск по теме или месту'])}</label>
+        <input id="site-query" name="q" autoFocus aria-invalid={searchError} onChange={() => setSearchError(false)} placeholder={tx("e.g. Marneuli")}/>{searchError && <p role="alert">{tx("Enter a search term.")}</p>}<button className="button"><Search size={17}/>{t(['Search','ძებნა','Axtar','Найти'])}</button>
       </form>
     </Modal>}
-  </LanguageContext.Provider>;
+  </>;
 }
 
 export function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+  const tx = useCopy();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialog.current?.showModal(); }, []);
-  return <dialog ref={dialog} className="dialog" onCancel={close} onClick={e => { if (e.target === e.currentTarget) close(); }}>
-    <div className="dialog-inner"><div className="dialog-head"><h2>{title}</h2><button className="icon-btn" aria-label="Close" onClick={close}><X size={21}/></button></div>{children}</div>
+  return <dialog ref={dialog} className="dialog" aria-label={title} onCancel={close} onClick={e => { if (e.target === e.currentTarget) close(); }}>
+    <div className="dialog-inner"><div className="dialog-head"><h2>{title}</h2><button className="icon-btn" aria-label={tx("Close")} onClick={close}><X size={21}/></button></div>{children}</div>
   </dialog>;
 }
 
@@ -82,5 +119,6 @@ export function Empty({ children }: { children: ReactNode }) {
 }
 
 export function DemoNotice({ children }: { children?: ReactNode }) {
-  return <div className="demo-notice"><CircleHelp size={16}/><span>{children ?? 'Demonstration data for the Region 360 concept.'}</span></div>;
+  const tx = useCopy();
+  return <div className="demo-notice"><CircleHelp size={16}/><span>{children ?? tx('Demonstration data for the Region 360 concept.')}</span></div>;
 }

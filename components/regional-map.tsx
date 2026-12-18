@@ -1,5 +1,7 @@
 'use client';
 
+import { useCopy } from './ui';
+
 import L from 'leaflet';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, CalendarDays, ChevronRight, Layers3, LocateFixed, MapPin, Minus, Plus } from 'lucide-react';
@@ -24,6 +26,7 @@ const areaLabels: [string,L.LatLngTuple][] = [
 
 export function GeoMap({ items, selected, onSelect, projects = true, studio = false }:
   { items: Story[]; selected: string; onSelect: (id:string)=>void; projects?: boolean; studio?:boolean }) {
+  const tx = useCopy();
   const host = useRef<HTMLDivElement>(null);
   const instance = useRef<L.Map | null>(null);
   const dataLayer = useRef<L.LayerGroup | null>(null);
@@ -40,11 +43,6 @@ export function GeoMap({ items, selected, onSelect, projects = true, studio = fa
     L.tileLayer('/tiles/{z}/{x}/{y}.png',{
       minNativeZoom:10,maxNativeZoom:10,noWrap:true,bounds:[[40.71,42.89],[42.43,46.06]],
     }).addTo(map);
-    const labels = L.layerGroup().addTo(map);
-    for (const [label, coord] of areaLabels) {
-      const icon = L.divIcon({className:'map-area-text',html:label.toUpperCase(),iconSize:[125,16],iconAnchor:[62,8]});
-      L.marker(coord,{icon,interactive:false,keyboard:false,zIndexOffset:-1000}).addTo(labels);
-    }
     const outline = L.geoJSON(undefined,{interactive:false,style:{color:'#437b85',weight:1.3,opacity:.8,fillColor:'#197d8a',fillOpacity:.08,dashArray:'5 3'} }).addTo(map);
     const abort = new AbortController();
     fetch('/municipalities.geojson',{signal:abort.signal}).then(r=>r.json()).then(geo=>outline.addData(geo)).catch(()=>{});
@@ -60,6 +58,10 @@ export function GeoMap({ items, selected, onSelect, projects = true, studio = fa
     const layer = dataLayer.current;
     if (!layer || !mapReady) return;
     layer.clearLayers();
+    for (const [label, coord] of areaLabels) {
+      const icon = L.divIcon({className:'map-area-text',html:tx(label).toLocaleUpperCase(),iconSize:[125,16],iconAnchor:[62,8]});
+      L.marker(coord,{icon,interactive:false,keyboard:false,zIndexOffset:-1000}).addTo(layer);
+    }
     for (const item of items) {
       const color = mapColors[item.category];
       if (projects && projectPaths[item.id]) {
@@ -69,23 +71,25 @@ export function GeoMap({ items, selected, onSelect, projects = true, studio = fa
       L.marker(item.coords,{icon,alt:t(item.title),title:t(item.title),zIndexOffset:selected === item.id ? 1000 : 0})
         .on('click',()=>onSelect(item.id)).addTo(layer);
     }
-  }, [items,selected,onSelect,projects,mapReady,t]);
+  }, [items,selected,onSelect,projects,mapReady,t,tx]);
 
   return <div className={`geo-frame ${studio ? 'studio-geo' : ''}`}>
-    <div ref={host} className="geo-canvas" aria-label="Interactive map of Kvemo Kartli"/>
-    <div className="map-floating"><span className="teal-dot"/> KVEMO KARTLI <span className="map-country"> / GEORGIA</span></div>
-    <div className="map-controls"><button title="Zoom in" aria-label="Zoom in" onClick={()=>instance.current?.zoomIn()}><Plus size={19}/></button><button title="Zoom out" aria-label="Zoom out" onClick={()=>instance.current?.zoomOut()}><Minus size={19}/></button><button title="Reset map view" aria-label="Reset map view" onClick={()=>instance.current?.fitBounds(region,{padding:[22,22],maxZoom:9.75})}><LocateFixed size={18}/></button></div>
-    <div className="map-attribution"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>, SRTM · <a href="https://opentopomap.org/about">© OpenTopoMap (CC BY-SA)</a> · <a href="https://www.geoboundaries.org/">geoBoundaries</a></div>
+    <div ref={host} className="geo-canvas" aria-label={tx("Interactive map of Kvemo Kartli")}/>
+    <div className="map-floating"><span className="teal-dot"/> {tx("KVEMO KARTLI")} <span className="map-country"> {tx("/ GEORGIA")}</span></div>
+    <div className="map-controls"><button title={tx("Zoom in")} aria-label={tx("Zoom in")} onClick={()=>instance.current?.zoomIn()}><Plus size={19}/></button><button title={tx("Zoom out")} aria-label={tx("Zoom out")} onClick={()=>instance.current?.zoomOut()}><Minus size={19}/></button><button title={tx("Reset map view")} aria-label={tx("Reset map view")} onClick={()=>instance.current?.fitBounds(region,{padding:[22,22],maxZoom:9.75})}><LocateFixed size={18}/></button></div>
+    <div className="map-attribution"><a href="https://www.openstreetmap.org/copyright">{tx("© OpenStreetMap")}</a>{tx(", SRTM ·")} <a href="https://opentopomap.org/about">{tx("© OpenTopoMap (CC BY-SA)")}</a> · <a href="https://www.geoboundaries.org/">{tx("geoBoundaries")}</a></div>
   </div>;
 }
 
 export function ProjectTimeline({ story }: { story: Story }) {
-  if (story.category === 'Infrastructure') return <div className="project-timeline"><h3>Sample project timeline</h3>{[['May 2026','Planning & survey'],['June 2026','Illustrative works phase'],['September 2026','Example review milestone']].map(([date,title],i)=><div key={date}><i className={i === 1 ? 'current' : ''}/><span><strong>{title}</strong><small>{date}</small></span></div>)}</div>;
-  if (story.category === 'Events') return <div className="event-timeline"><CalendarDays size={18}/><span><strong>20 June 2026 · {story.time}</strong><small>Illustrative event schedule</small></span></div>;
+  const tx = useCopy();
+  if (story.category === 'Infrastructure') return <div className="project-timeline"><h3>{tx("Sample project timeline")}</h3>{[['May 2026','Planning & survey'],['June 2026','Illustrative works phase'],['September 2026','Example review milestone']].map(([date,title],i)=><div key={date}><i className={i === 1 ? 'current' : ''}/><span><strong>{tx(title)}</strong><small>{tx(date)}</small></span></div>)}</div>;
+  if (story.category === 'Events') return <div className="event-timeline"><CalendarDays size={18}/><span><strong>{tx("20 June 2026 ·")} {story.time}</strong><small>{tx("Illustrative event schedule")}</small></span></div>;
   return null;
 }
 
 export function RegionalMap() {
+  const tx = useCopy();
   const [town,setTown] = useState('');
   const [village,setVillage] = useState('');
   const [category,setCategory] = useState('');
@@ -96,20 +100,20 @@ export function RegionalMap() {
   const locations = stories.filter(s=>!town || s.town===town);
   const filtered = locations.filter(s=>(!village || s.place===village) && (!category || s.category===category));
   const current = filtered.find(s=>s.id===active) ?? filtered[0];
-  return <div className="wrap standard-page map-page"><PageTitle eyebrow={<><MapPin size={16}/> GEOGRAPHY & COVERAGE</>} title="Regional news map" description="Explore stories, infrastructure projects and events across Kvemo Kartli." actions={<span className="outlined-status"><span className="teal-dot"/> {filtered.length} mapped locations</span>}/>
-    <div className="filterbar map-filter"><label>Municipality<select aria-label="Municipality" value={town} onChange={e=>{setTown(e.target.value);setVillage('');}}><option value="">All municipalities</option>{towns.map(s=><option key={s} value={s}>{t(places[s])}</option>)}</select></label>
-      <label>Village or locality<select aria-label="Village or locality" value={village} onChange={e=>setVillage(e.target.value)}><option value="">All localities</option>{locations.map(s=><option key={s.id}>{s.place}</option>)}</select></label>
-      <label>Coverage<select aria-label="Coverage" value={category} onChange={e=>setCategory(e.target.value)}><option value="">All categories</option>{Object.keys(categories).map(c=><option key={c}>{c}</option>)}</select></label>
-      <button className={projects ? 'button layer-toggle active' : 'button secondary layer-toggle'} aria-pressed={projects} onClick={()=>setProjects(!projects)}><Layers3 size={17}/> Project routes</button>
+  return <div className="wrap standard-page map-page"><PageTitle eyebrow={<><MapPin size={16}/> {tx("GEOGRAPHY & COVERAGE")}</>} title={tx("Regional news map")} description={tx("Explore stories, infrastructure projects and events across Kvemo Kartli.")} actions={<span className="outlined-status"><span className="teal-dot"/> {filtered.length} {tx("mapped locations")}</span>}/>
+    <div className="filterbar map-filter"><label>{tx("Municipality")}<select aria-label={tx("Municipality")} value={town} onChange={e=>{setTown(e.target.value);setVillage('');}}><option value="">{tx("All municipalities")}</option>{towns.map(s=><option key={s} value={s}>{t(places[s])}</option>)}</select></label>
+      <label>{tx("Village or locality")}<select aria-label={tx("Village or locality")} value={village} onChange={e=>setVillage(e.target.value)}><option value="">{tx("All localities")}</option>{locations.map(s=><option key={s.id} value={s.place}>{tx(s.place)}</option>)}</select></label>
+      <label>{tx("Coverage")}<select aria-label={tx("Coverage")} value={category} onChange={e=>setCategory(e.target.value)}><option value="">{tx("All categories")}</option>{Object.keys(categories).map(c=><option key={c} value={c}>{tx(c)}</option>)}</select></label>
+      <button className={projects ? 'button layer-toggle active' : 'button secondary layer-toggle'} aria-pressed={projects} onClick={()=>setProjects(!projects)}><Layers3 size={17}/> {tx("Project routes")}</button>
     </div>
     <div className="map-layout">
-      <div className="map-panel"><GeoMap items={filtered} selected={current?.id ?? ''} onSelect={setActive} projects={projects}/><div className="map-legend">{Object.entries(mapColors).map(([label,color])=><button key={label} aria-pressed={category===label} onClick={()=>setCategory(category===label?'':label)}><i style={{background:color}}/>{label}</button>)}</div></div>
+      <div className="map-panel"><GeoMap items={filtered} selected={current?.id ?? ''} onSelect={setActive} projects={projects}/><div className="map-legend">{Object.entries(mapColors).map(([label,color])=><button key={label} aria-pressed={category===label} onClick={()=>setCategory(category===label?'':label)}><i style={{background:color}}/>{tx(label)}</button>)}</div></div>
       <aside className="panel map-detail">
-        <div className="panel-title"><div><div className="eyebrow">MAP DESK</div><h2>Location details</h2></div><MapPin size={22}/></div>
-        {current ? <><Image name={current.image} className="map-detail-image"/><div className="map-detail-body"><div className="article-kicker" style={{color:mapColors[current.category]}}>{t(categories[current.category])} <span/> {current.place}</div><h3>{t(current.title)}</h3><p>{t(current.summary)}</p><ProjectTimeline story={current}/><Link className="text-link" href={`/article/${current.id}`}>Open full story <ArrowRight size={17}/></Link></div></> : <Empty>No coverage matches these filters.</Empty>}
+        <div className="panel-title"><div><div className="eyebrow">{tx("MAP DESK")}</div><h2>{tx("Location details")}</h2></div><MapPin size={22}/></div>
+        {current ? <><Image name={current.image} className="map-detail-image" alt=""/><div className="map-detail-body"><div className="article-kicker" style={{color:mapColors[current.category]}}>{t(categories[current.category])} <span/> {tx(current.place)}</div><h3>{t(current.title)}</h3><p>{t(current.summary)}</p><ProjectTimeline story={current}/><Link className="text-link" href={`/article/${current.id}`}>{tx("Open full story")} <ArrowRight size={17}/></Link></div></> : <Empty>{tx("No coverage matches these filters.")}</Empty>}
       </aside>
     </div>
-    <div className="map-list panel"><div className="panel-title"><h2>On the map</h2><span className="muted">{filtered.length} results</span></div>{filtered.map(s=><button key={s.id} className="map-result" onClick={()=>setActive(s.id)} aria-pressed={current?.id===s.id}><MapPin size={17} color={mapColors[s.category]}/><strong>{t(s.title)}</strong><span>{s.place}</span><ChevronRight size={17}/></button>)}</div>
-    <DemoNotice>Real geography with historical municipality outlines. Story markers, routes and timelines illustrate sample coverage.</DemoNotice>
+    <div className="map-list panel"><div className="panel-title"><h2>{tx("On the map")}</h2><span className="muted">{filtered.length} {tx("results")}</span></div>{filtered.map(s=><button key={s.id} className="map-result" onClick={()=>setActive(s.id)} aria-pressed={current?.id===s.id}><MapPin size={17} color={mapColors[s.category]}/><strong>{t(s.title)}</strong><span>{tx(s.place)}</span><ChevronRight size={17}/></button>)}</div>
+    <DemoNotice>{tx("Real geography with historical municipality outlines. Story markers, routes and timelines illustrate sample coverage.")}</DemoNotice>
   </div>;
 }

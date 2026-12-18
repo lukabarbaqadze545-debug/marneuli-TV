@@ -22,6 +22,8 @@ Open `http://localhost:3000` locally. For a production build, run `npm run build
 | `/marketplace` | Search and filter the fictional business directory. Open profiles and product lists. Compare sponsored stories, paid directory placement and bundled broadcast and digital placements. Submit a sample advertising inquiry. |
 | `/community` | Filter listings by category, municipality or calendar date. Open event and listing details. Submit a sample event for editorial review. |
 | `/studio` | Switch among five broadcast scenes. Select a graphics language, toggle lower thirds and present the programme output fullscreen at 16:9. |
+| `/media-studio` | Search the video archive, seek through caption cues, edit and translate time-coded text, export SRT or WebVTT and review a vertical cut. Submit, approve and publish the subtitles to the public archive in the current browser. |
+| `/advertising` | Review inquiries and demo campaign placements, compare media packages and see how sponsorship is disclosed separately from independent coverage. |
 | `/dashboard` | Create and translate articles, move them through editorial review, schedule or publish them, approve community submissions, update advertising campaigns and explore sample audience charts. |
 | `/live` and `/archive` | Play two locally bundled photo reels. The Live TV page simulates a rolling programme preview. |
 
@@ -30,14 +32,17 @@ Open `http://localhost:3000` locally. For a production build, run `npm run build
 1. Submit an inquiry in Marketplace and open **Advertising** in the dashboard. The sample inquiry appears with the chosen package, municipality and goal. Move it to **Planned**, **Active** or **Complete**.
 2. Submit a community event and open **Moderation** in the dashboard. Approve the submission and revisit the calendar to see it on the selected June 2026 date.
 3. Create an article, complete at least one language, then save it at each stage from **In review** to **Approved**. Publish it immediately or schedule it for a future local time. The public portal reads eligible stories when the page loads.
+4. In **Media Studio**, choose a reel, select the source and subtitle languages, and edit a cue. Use **Short-form** to set the in and out points and preview a 9:16 crop. Submit the work for review, approve it, and publish to the local video archive. The bundled sample transcript illustrates the simulated AI workflow. SRT and VTT files contain the selected language’s timed cues.
 
 These workflows use browser local storage. The dashboard uses a demo editor session, and analytics, placements, listings and all editorial examples use fictional demonstration data. The prototype has no payment processing or contact fields. Use a fresh browser profile or clear site storage to reset the demo.
 
 ## Verify and capture
 
-With the app running, execute `npm test`. The Playwright script uses Chromium from `CHROMIUM_PATH`, system Chromium if available, or Playwright’s Chromium installation. To install Playwright’s browser, run `npx playwright install chromium`.
+The Playwright suite uses Chromium from `CHROMIUM_PATH`, system Chromium if available, or Playwright’s Chromium installation. To install Playwright’s browser, run `npx playwright install chromium`.
 
-The suite exercises localization, news search, map selection and filtering, business profiles and ad inquiries, calendar browsing and approval, fullscreen graphics, article creation and publishing, video playback, and mobile navigation. It captures six clean 1920×1080 PNGs in [presentation](presentation/). Set `REGION_360_URL` to test a different base URL or `REGION_360_CAPTURE=0` to run checks only.
+Run `npm run lint`, `npm run typecheck`, and `npm run build` for static checks. With the app running, use `REGION_360_CAPTURE=0 npm test` for the original functional regression suite and `npm run test:upgrade` for Media Studio workflow tests, responsive localization checks, and screenshots.
+
+The upgrade suite checks the seven requested widths from 320 to 1920 pixels in English, Georgian, Azerbaijani, and Russian. It captures each page in [desktop](presentation/redesign/desktop/) and [mobile](presentation/redesign/mobile/) layouts. Set `REGION_360_URL` to test a different server, or `REGION_360_CAPTURE=0` to run checks without capturing images.
 
 ## Geography and media credits
 

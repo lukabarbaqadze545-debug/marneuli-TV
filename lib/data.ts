@@ -4,12 +4,12 @@ export type Localized = [string, string, string, string];
 export const locale = (s: Localized, lang: Lang) => s[languages.indexOf(lang)];
 export const languageLabels = { en: 'English', ka: 'ქართული', az: 'Azərbaycanca', ru: 'Русский' };
 export const nav = [
-  { path: '/', label: ['News','ახალი ამბები','Xəbərlər','Новости'] },
-  { path: '/map', label: ['Regional Map','რეგიონის რუკა','Regional xəritə','Карта региона'] },
-  { path: '/marketplace', label: ['Marketplace','ბიზნესი','Biznes kataloqu','Бизнес-каталог'] },
-  { path: '/community', label: ['Community','თემი','İcma','Сообщество'] },
-  { path: '/studio', label: ['TV Studio','ტელესტუდია','TV studiyası','Телестудия'] },
-] as { path: string; label: Localized }[];
+  { path: '/', mobileLabel: ['News','ამბები','Xəbərlər','Новости'], label: ['News','ახალი ამბები','Xəbərlər','Новости'] },
+  { path: '/map', mobileLabel: ['Map','რუკა','Xəritə','Карта'], label: ['Regional Map','რეგიონის რუკა','Regional xəritə','Карта региона'] },
+  { path: '/marketplace', mobileLabel: ['Business','ბიზნესი','Biznes','Бизнес'], label: ['Marketplace','ბიზნესი','Biznes kataloqu','Бизнес-каталог'] },
+  { path: '/community', mobileLabel: ['Community','თემი','İcma','События'], label: ['Community','თემი','İcma','Сообщество'] },
+  { path: '/studio', mobileLabel: ['TV Studio','სტუდია','Studiyası','Студия'], label: ['TV Studio','ტელესტუდია','TV studiyası','Телестудия'] },
+] as { path: string; label: Localized; mobileLabel: Localized }[];
 
 export const categories = {
   Culture: ['Culture','კულტურა','Mədəniyyət','Культура'],

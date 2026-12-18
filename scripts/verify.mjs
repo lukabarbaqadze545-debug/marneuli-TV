@@ -15,7 +15,7 @@ async function go(path, heading) {
   await page.getByRole('heading',{name:heading,exact:true}).waitFor();
 }
 const button = name => page.getByRole('button',{name,exact:true});
-const select = (label,value) => page.getByLabel(label,{exact:true}).selectOption(value);
+const select = (label,value) => (label === 'Language' ? page.getByTestId('language-switcher') : page.getByLabel(label,{exact:true})).selectOption(value);
 async function visible(locator) { await locator.waitFor({state:'visible'}); }
 async function clickText(text) { await page.getByText(text,{exact:true}).click(); }
 

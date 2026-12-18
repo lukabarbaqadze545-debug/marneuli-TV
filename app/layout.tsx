@@ -5,6 +5,8 @@ import '@fontsource/noto-sans-georgian/400.css';
 import '@fontsource/noto-sans-georgian/700.css';
 import 'leaflet/dist/leaflet.css';
 import './globals.css';
+import './editorial.css';
+import { DocumentLanguage } from '@/components/ui';
 
 export const metadata: Metadata = {
   title: { default: 'Region 360 | News from Kvemo Kartli', template: '%s | Region 360' },
@@ -12,5 +14,5 @@ export const metadata: Metadata = {
 };
 
 export default function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" data-scroll-behavior="smooth"><body>{children}</body></html>;
+  return <html lang="en" data-scroll-behavior="smooth"><body><DocumentLanguage/>{children}</body></html>;
 }
