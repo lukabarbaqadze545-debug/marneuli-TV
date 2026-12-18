@@ -1,6 +1,8 @@
 'use client';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { dateLabel } from '@/lib/dates';
+import { copy } from '@/lib/copy';
+import type { Lang } from '@/lib/data';
 import { useCopy, useLanguage } from './ui';
 
 export const audience = [
@@ -21,8 +23,8 @@ const indicators = {
   economy:[{name:'Agriculture',value:76},{name:'Retail',value:65},{name:'Services',value:51},{name:'Production',value:41}],
   demographics:[{name:'Under 18',value:24},{name:'18–34',value:29},{name:'35–59',value:36},{name:'60+',value:11}],
 };
-export function StudioChart({ mode }: {mode:'economy'|'demographics'}) {
-  const tx = useCopy();
+export function StudioChart({ mode, language }: {mode:'economy'|'demographics'; language:Lang}) {
+  const tx = (value:string) => copy(value, language);
   const items = indicators[mode].map(item => ({ ...item, name: tx(item.name) }));
   return <div className="studio-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={items} margin={{top:14,left:4,right:21,bottom:8}}>
     <CartesianGrid stroke="#304964" vertical={false}/><YAxis domain={[0,mode==='economy'?100:40]} tick={{fill:'#d0e3f4',fontSize:13}} tickFormatter={n=>mode==='economy'?String(n):`${n}%`} tickLine={false} axisLine={false}/>

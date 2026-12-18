@@ -59,6 +59,15 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
   const [mobile, setMobile] = useState(false);
   const [search, setSearch] = useState(false);
   const [searchError, setSearchError] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!mobile) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { setMobile(false); menuButton.current?.focus(); }
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [mobile]);
   const t = useText();
   const tx = useCopy();
   return <>
@@ -68,12 +77,12 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
     </div></div>
     <header className="site-header"><div className="wrap header-inner">
       <Brand/>
-      <nav aria-label={tx("Primary")} className={mobile ? 'nav open' : 'nav'}>{nav.map(item => <Link key={item.path} href={item.path} aria-current={path === item.path ? 'page' : undefined} onClick={() => setMobile(false)}>{t(item.label)}</Link>)}<Link href="/media-studio">{tx("Media Studio")}</Link><Link className="mobile-desk-link" href="/dashboard">{tx("Editorial dashboard")}</Link></nav>
+      <nav id="site-navigation" aria-label={tx("Primary")} className={mobile ? 'nav open' : 'nav'}>{nav.map(item => <Link key={item.path} href={item.path} aria-current={path === item.path ? 'page' : undefined} onClick={() => setMobile(false)}>{t(item.label)}</Link>)}<Link href="/media-studio" aria-current={path === "/media-studio" ? "page" : undefined} onClick={() => setMobile(false)}>{tx("Media Studio")}</Link><Link className="mobile-desk-link" href="/dashboard" onClick={() => setMobile(false)}>{tx("Editorial dashboard")}</Link><Link className="mobile-live-link" href="/live" aria-current={path === "/live" ? "page" : undefined} onClick={() => setMobile(false)}><Radio size={16}/>{t(["Live TV","პირდაპირი ეთერი","Canlı TV","Прямой эфир"])}</Link></nav>
       <div className="header-actions">
-        <button className="icon-btn search-launch" aria-label={t(['Search','ძებნა','Axtarış','Поиск'])} onClick={() => { setSearchError(false); setSearch(true); }}><Search size={20}/></button>
+        <button className="icon-btn search-launch" aria-label={t(['Search','ძებნა','Axtarış','Поиск'])} onClick={() => { setMobile(false); setSearchError(false); setSearch(true); }}><Search size={20}/></button>
         <LanguageSwitcher/>
         <Link className="button live-button" href="/live"><Radio size={17}/><span>{t(['Live TV','პირდაპირი ეთერი','Canlı TV','Прямой эфир'])}</span></Link>
-        <button className="icon-btn mobile-menu" aria-label={tx("Toggle navigation")} aria-expanded={mobile} onClick={() => setMobile(!mobile)}>{mobile ? <X/> : <Menu/>}</button>
+        <button ref={menuButton} className="icon-btn mobile-menu" aria-label={tx("Toggle navigation")} aria-controls="site-navigation" aria-expanded={mobile} onClick={() => setMobile(value => !value)}>{mobile ? <X/> : <Menu/>}</button>
       </div>
     </div></header>
     <main>{children}</main>

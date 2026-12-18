@@ -72,6 +72,72 @@ async function sweep(language) {
   } finally { await context.close(); }
 }
 
+
+async function mobileLanguageWorkflow() {
+  const context = await openContext(390, 'en');
+  const page = await context.newPage();
+  const localized = {
+    en: ['Marketplace', 'Local marketplace', 'Local business.', 'Broadcast studio', 'Scene rundown', 'DEMO BROADCAST'],
+    ka: ['ბიზნესი', 'ადგილობრივი ბიზნესკატალოგი', 'ადგილობრივი ბიზნესი.', 'ტელესტუდია', 'სცენების განრიგი', 'საცდელი ეთერი'],
+    az: ['Biznes kataloqu', 'Yerli biznes kataloqu', 'Yerli biznes.', 'Yayım studiyası', 'Səhnə planı', 'DEMO YAYIM'],
+    ru: ['Бизнес-каталог', 'Каталог местного бизнеса', 'Местный бизнес.', 'Телестудия', 'План сцен', 'ДЕМОЭФИР'],
+  };
+  const menuButton = page.locator('.site-header .mobile-menu');
+  const primaryNav = page.locator('#site-navigation');
+  const languageSwitcher = page.getByTestId('language-switcher');
+  async function fit() {
+    await page.evaluate(() => document.fonts.ready);
+    const dimensions = await page.evaluate(() => ({
+      viewport: innerWidth, page: document.documentElement.scrollWidth,
+      header: document.querySelector('.header-actions').getBoundingClientRect().right,
+      menu: document.querySelector('.mobile-menu').getBoundingClientRect().right,
+    }));
+    assert.ok(dimensions.page <= dimensions.viewport + 1 && dimensions.header <= dimensions.viewport + 1 && dimensions.menu <= dimensions.viewport + 1, JSON.stringify(dimensions));
+  }
+  try {
+    await visit(page, '/', 'en');
+    for (const language of languages) {
+      await languageSwitcher.selectOption(language);
+      await expect(page.locator('html')).toHaveAttribute('lang', language);
+      const [marketLink, marketTitle, banner, studioTitle, rundown, broadcast] = localized[language];
+      for (const width of [320, 375, 390, 430]) {
+        await page.setViewportSize({ width, height:844 });
+        await fit();
+        await menuButton.click();
+        await expect(menuButton).toHaveAttribute('aria-expanded','true');
+        await expect(primaryNav.getByRole('link',{name:marketLink,exact:true})).toBeVisible();
+        await fit();
+        await page.keyboard.press('Escape');
+        await expect(menuButton).toHaveAttribute('aria-expanded','false');
+      }
+      await menuButton.click();
+      await primaryNav.getByRole('link',{name:marketLink,exact:true}).click();
+      await expect(page.locator('h1')).toHaveText(marketTitle);
+      await expect(page.locator('.market-banner-copy h2')).toContainText(banner);
+      await expect(menuButton).toHaveAttribute('aria-expanded','false');
+      await fit();
+      await visit(page, '/studio', language);
+      await expect(page.locator('h1')).toHaveText(studioTitle);
+      await expect(page.locator('.studio-control-head h2')).toHaveText(rundown);
+      await expect(page.locator('.broadcast-stage')).toHaveAttribute('lang',language);
+      await expect(page.locator('.on-air')).toContainText(broadcast);
+      await fit();
+      const graphics = page.locator('.studio-settings select').first();
+      const other = language === 'ka' ? 'en' : 'ka';
+      await graphics.selectOption(other);
+      await expect(page.locator('.on-air')).toContainText(localized[other][5]);
+      await expect(page.locator('.studio-title h1')).toHaveText(studioTitle);
+      await graphics.selectOption('site');
+      await expect(page.locator('.on-air')).toContainText(broadcast);
+      await page.reload();
+      await expect(page.locator('html')).toHaveAttribute('lang',language);
+      await expect(page.locator('.on-air')).toContainText(broadcast);
+      await visit(page, '/', language);
+    }
+    console.log('Passed mobile menu containment, translated marketplace and studio, graphics language override and language persistence.');
+  } finally { await context.close(); }
+}
+
 async function capturePages(width, language, name) {
   const context = await openContext(width, language);
   const page = await context.newPage();
@@ -153,7 +219,10 @@ try {
   if (process.env.REGION_360_SWEEP === 'capture') {
     await Promise.all([capturePages(1920,'en','desktop'),capturePages(390,'ka','mobile')]);
   } else {
-    if (process.env.REGION_360_SWEEP !== 'only') await mediaWorkflow();
+    if (process.env.REGION_360_SWEEP !== 'only') {
+      await mobileLanguageWorkflow();
+      await mediaWorkflow();
+    }
     if (process.env.REGION_360_SWEEP !== '0') {
       await Promise.all(languages.map(sweep));
       if (capture) await Promise.all([capturePages(1920,'en','desktop'),capturePages(390,'ka','mobile')]);
