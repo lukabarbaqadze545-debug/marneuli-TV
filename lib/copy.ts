@@ -77,6 +77,7 @@ Find regional events, job opportunities, announcements and agricultural updates.
 Fullscreen monitor|მონიტორის სრული ეკრანი|Tam ekran monitoru|Монитор на весь экран
 GEOGRAPHY & COVERAGE|გეოგრაფია და გაშუქება|COĞRAFİYA VƏ ƏHATƏ|ГЕОГРАФИЯ И ОСВЕЩЕНИЕ
 Gardabani irrigation|გარდაბნის სარწყავი სისტემა|Qardabani suvarması|Орошение в Гардабани
+Follow site language|საიტის ენის მიყოლა|Saytın dilinə uyğun|Следовать языку сайта
 Graphics language|გრაფიკის ენა|Qrafikanın dili|Язык графики
 ILLUSTRATIVE DATASET ·|საცდელი მონაცემები ·|NÜMUNƏ MƏLUMATLAR ·|ДЕМОНСТРАЦИОННЫЕ ДАННЫЕ ·
 Illustrative event schedule|ღონისძიების საცდელი განრიგი|Tədbirin nümunə cədvəli|Пример расписания события
